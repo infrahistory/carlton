@@ -1,0 +1,23 @@
+<aside class="development-banner" role="status" aria-label="Development site notice">
+  <strong>DEVELOPMENT FORK — NOT THE LIVE SITE</strong>
+  <span>This is a working copy for testing and changes. Content and contributions here may not appear on the live Carlton Common Ground site.</span>
+</aside>
+<style>
+  .development-banner {
+    position: fixed; inset: 0 0 auto; z-index: 10000;
+    display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+    gap: 4px 14px; min-height: 46px; padding: 8px 16px;
+    background: #8b1717; color: #fff; border-bottom: 3px solid #f1c40f;
+    box-shadow: 0 2px 8px rgba(0,0,0,.35);
+    font: 14px/1.35 Arial, sans-serif; text-align: center;
+  }
+  .development-banner strong { letter-spacing: .06em; }
+  body:not(.map-page):not(.map3d-page) { padding-top: 50px !important; }
+  body.in-frame .development-banner { display: none; }
+  body.in-frame { padding-top: 0 !important; }
+  body.map3d-page #ui-layer { top: 68px; }
+  @media (max-width: 600px) {
+    .development-banner { font-size: 12px; gap: 2px 8px; padding: 6px 10px; }
+    body.map3d-page #ui-layer { top: 76px; }
+  }
+</style>
