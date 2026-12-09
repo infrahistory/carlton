@@ -71,7 +71,7 @@ title: "Add a story"
     'Trinity Cottages', 'Vernon Place', 'Victoria Cottages', 'Victoria Street', 'Wesley Cottages',
     'Wootten Place', "Wootten's Cottages"
   ];
-  const decades = ['1850s', '1860s', '1870s', '1880s', '1890s', '1900s', '1910s', '1920s', '1930s', '1940s', '1950s'];
+  const decades = ['1850s', '1860s', '1870s', '1880s', '1890s', '1900s', '1910s', '1920s', '1930s', '1940s'];
   const button = document.getElementById('troveSpin');
   const wheel = document.getElementById('troveWheel');
   const result = document.getElementById('troveResult');
@@ -81,7 +81,7 @@ title: "Add a story"
     const street = streets[Math.floor(Math.random() * streets.length)];
     const decade = decades[Math.floor(Math.random() * decades.length)];
     const decadeStart = decade.slice(0, 3);
-    const keyword = `Carlton ${street}`;
+    const keyword = `Carlton "${street}"`;
     const params = new URLSearchParams({ keyword, 'l-state': 'Victoria', 'l-decade': decadeStart });
     link.href = `https://trove.nla.gov.au/search/category/newspapers?${params.toString()}`;
     link.textContent = `Search Trove for ${street}, ${decade}`;
