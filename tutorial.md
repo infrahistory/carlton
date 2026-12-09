@@ -14,12 +14,16 @@ title: "Add a story"
       <div>
         <h2>Find a source</h2>
         <p>Start with <a href="https://trove.nla.gov.au/search/category/newspapers" target="_blank" rel="noopener">Trove’s digitised newspapers</a>. Try a person’s name, a street, or a business name with “Carlton”. Historical spelling varies, so try a few versions.</p>
-        <p class="guide-label">Try a search on Trove</p>
-        <ul class="guide-links">
-          <li><a href="https://trove.nla.gov.au/search/category/newspapers?keyword=Carlton%20hotel" target="_blank" rel="noopener">Carlton hotel</a></li>
-          <li><a href="https://trove.nla.gov.au/search/category/newspapers?keyword=Carlton%20Lygon%20Street" target="_blank" rel="noopener">Carlton Lygon Street</a></li>
-          <li><a href="https://trove.nla.gov.au/search/category/newspapers?keyword=Carlton%20brewery" target="_blank" rel="noopener">Carlton brewery</a></li>
-        </ul>
+        <div class="trove-generator" id="troveGenerator">
+          <div class="trove-wheel-wrap" aria-hidden="true"><div class="trove-wheel" id="troveWheel"><span>C</span><span>G</span><span>C</span><span>G</span><span>C</span><span>G</span><span>C</span><span>G</span></div><span class="trove-pointer"></span></div>
+          <div class="trove-prompt">
+            <p class="guide-label">Try a random Trove search</p>
+            <p id="troveResult" class="trove-result" aria-live="polite">Spin to pick a Carlton street and decade.</p>
+            <button class="guide-button" id="troveSpin" type="button">Spin the wheel</button>
+            <a class="guide-button trove-search-link" id="troveSearchLink" href="https://trove.nla.gov.au/search/category/newspapers" target="_blank" rel="noopener">Open Trove</a>
+            <noscript><p class="guide-small">Enable JavaScript to spin. <a href="https://trove.nla.gov.au/search/category/newspapers?keyword=Carlton" target="_blank" rel="noopener">Search Carlton on Trove</a>.</p></noscript>
+          </div>
+        </div>
         <p>Keep the article’s title, date and link handy. You can also use a directory, electoral roll, photograph or family memory.</p>
       </div>
     </li>
@@ -45,3 +49,45 @@ title: "Add a story"
     </li>
   </ol>
 </section>
+
+<script>
+(() => {
+  const streets = [
+    'Agra Place', 'Alexander Place', 'Alfred Cottages', 'Alma Place', 'Alma Street',
+    'Ballarat Lane', 'Ballarat Street', 'Banbridge Place', 'Banbridge Terrace', 'Barkly Place',
+    'Barry Street', 'Berkley Place', 'Berkley Street', 'Berkley Terrace', 'Bouverie Place',
+    'Bouverie Street', 'Breadalbane Terrace', 'Brompton Place', 'Brompton Row', 'Cambridge Place',
+    'Carlton Place', 'Caroline Cottages', 'Chelmshoe Cottages', 'Church Street', 'Clifton Terrace',
+    'Cree Terrace', 'Cumberland Place', 'Cumberland Terrace', 'Devonshire Terrace', 'Domville Terrace',
+    'Durham Terrace', 'Edith Terrace', 'Eliza Terrace', 'Elizabeth Street North', 'Eton Terrace',
+    'Euston Cottages', 'Euston Place', 'Everton Cottages', 'Grattan Street', 'Harp of Erin Lane',
+    'Haymarket Lane', 'Haymarket Street', 'Lancaster Terrace', 'Landsdowne Place', 'Lansdown Place',
+    'Lansdowne Place', 'Leicester Place', 'Leicester Street', 'Lincoln Cottages', 'Lincoln Place',
+    'Lincoln Place North', 'Lincoln Place South', 'Lincoln Square', 'Lincoln Square North', 'Lincoln Square South',
+    'Lincoln Terrace', 'Little Grattan Street', 'Little Pelham Street', "Lope's Buildings", 'Madeline Street',
+    'Malvina Place', 'Malvina Terrace', "Pattison's Terrace", 'Pelham Street', 'Prince of Wales Place',
+    'Queensberry Street', 'Queensberry Terrace', 'Radcliffe Lane', "Scott's Place", 'Somerset Cottages',
+    'Spring Cottages', 'Storey Place', 'Summerhill Terrace', 'Swanston Street', 'Sydney Road',
+    'Trinity Cottages', 'Vernon Place', 'Victoria Cottages', 'Victoria Street', 'Wesley Cottages',
+    'Wootten Place', "Wootten's Cottages"
+  ];
+  const decades = ['1850s', '1860s', '1870s', '1880s', '1890s', '1900s', '1910s', '1920s', '1930s', '1940s', '1950s'];
+  const button = document.getElementById('troveSpin');
+  const wheel = document.getElementById('troveWheel');
+  const result = document.getElementById('troveResult');
+  const link = document.getElementById('troveSearchLink');
+  if (!button) return;
+  button.addEventListener('click', () => {
+    const street = streets[Math.floor(Math.random() * streets.length)];
+    const decade = decades[Math.floor(Math.random() * decades.length)];
+    const keyword = `Carlton ${street} ${decade}`;
+    link.href = `https://trove.nla.gov.au/search/category/newspapers?keyword=${encodeURIComponent(keyword)}`;
+    link.textContent = `Search Trove for ${street}, ${decade}`;
+    result.textContent = `${street} · ${decade}`;
+    const turns = 4 + Math.floor(Math.random() * 4);
+    wheel.style.transform = `rotate(${turns * 360 + Math.floor(Math.random() * 360)}deg)`;
+    button.disabled = true;
+    window.setTimeout(() => { button.disabled = false; }, 1100);
+  });
+})();
+</script>

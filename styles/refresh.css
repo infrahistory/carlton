@@ -70,6 +70,57 @@
 }
 .guide-button:hover, .guide-button:focus { background: var(--moss-deep); color: var(--paper); }
 .guide-small { color: var(--ink-faint); font-size: .9rem; }
+.trove-generator {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    align-items: center;
+    gap: 20px;
+    max-width: 600px;
+    margin: 12px 0 18px;
+    padding: 16px;
+    background: var(--paper-deep);
+    border: 1px solid var(--paper-line);
+}
+.trove-wheel-wrap { position: relative; width: 140px; height: 140px; }
+.trove-wheel {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+    place-items: center;
+    width: 140px;
+    height: 140px;
+    border: 5px solid var(--moss-deep);
+    border-radius: 50%;
+    background: conic-gradient(var(--moss) 0deg 45deg, #d7bd73 45deg 90deg, var(--moss) 90deg 135deg, #d7bd73 135deg 180deg, var(--moss) 180deg 225deg, #d7bd73 225deg 270deg, var(--moss) 270deg 315deg, #d7bd73 315deg 360deg);
+    color: #fff;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    transition: transform 1s cubic-bezier(.12,.68,.16,1);
+}
+.trove-wheel span:nth-child(even) { color: var(--ink); }
+.trove-pointer {
+    position: absolute;
+    top: -5px;
+    left: calc(50% - 9px);
+    width: 0;
+    height: 0;
+    border-left: 9px solid transparent;
+    border-right: 9px solid transparent;
+    border-top: 18px solid #8b1717;
+    z-index: 1;
+}
+.trove-result { min-height: 1.5em; font-family: var(--font-ui); font-weight: 700; }
+.trove-search-link { margin-left: 6px; }
+.trove-generator button:disabled { opacity: .7; cursor: wait; }
+@media (max-width: 520px) {
+    .trove-generator { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+    .trove-prompt { width: 100%; }
+    .trove-search-link { margin: 8px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .trove-wheel { transition-duration: .01ms; }
+}
 @media (max-width: 520px) {
     .guide-step { grid-template-columns: 34px minmax(0, 1fr); gap: 12px; }
     .guide-number { width: 32px; height: 32px; }
