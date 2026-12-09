@@ -80,8 +80,10 @@ title: "Add a story"
   button.addEventListener('click', () => {
     const street = streets[Math.floor(Math.random() * streets.length)];
     const decade = decades[Math.floor(Math.random() * decades.length)];
-    const keyword = `Carlton ${street} ${decade}`;
-    link.href = `https://trove.nla.gov.au/search/category/newspapers?keyword=${encodeURIComponent(keyword)}`;
+    const decadeStart = decade.slice(0, 3);
+    const keyword = `Carlton ${street}`;
+    const params = new URLSearchParams({ keyword, 'l-state': 'Victoria', 'l-decade': decadeStart });
+    link.href = `https://trove.nla.gov.au/search/category/newspapers?${params.toString()}`;
     link.textContent = `Search Trove for ${street}, ${decade}`;
     result.textContent = `${street} · ${decade}`;
     const turns = 4 + Math.floor(Math.random() * 4);
