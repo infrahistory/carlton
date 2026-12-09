@@ -21,6 +21,60 @@
     --shadow-card: 0 1px 2px rgba(50, 53, 31, 0.06), 0 4px 14px rgba(50, 53, 31, 0.06);
 }
 
+/* Contribution guide ------------------------------------------------- */
+.contribution-guide { max-width: 760px; margin: 0 auto; }
+.guide-kicker, .guide-label {
+    color: var(--moss);
+    font-family: var(--font-ui);
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+.guide-kicker { margin-bottom: 8px; }
+.contribution-guide h1 { margin-bottom: 12px; }
+.guide-intro { font-size: 1.12rem; max-width: 42rem; }
+.guide-steps { list-style: none; margin: 32px 0 0; padding: 0; }
+.guide-step {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 18px;
+    padding: 24px 0;
+    border-top: 1px solid var(--paper-line);
+}
+.guide-number {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--moss);
+    color: var(--paper);
+    font-family: var(--font-ui);
+    font-weight: 700;
+}
+.guide-step h2 { margin: 0 0 8px; }
+.guide-step p { margin-bottom: 12px; }
+.guide-label { margin: 16px 0 6px; }
+.guide-links { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0 0 12px; padding: 0; }
+.guide-links a { display: inline-block; padding: 6px 10px; border: 1px solid var(--sage-dark); background: var(--paper-deep); }
+.guide-button {
+    display: inline-block;
+    margin: 4px 0 8px;
+    padding: 10px 16px;
+    background: var(--moss);
+    color: var(--paper);
+    font-family: var(--font-ui);
+    font-weight: 700;
+    text-decoration: none;
+}
+.guide-button:hover, .guide-button:focus { background: var(--moss-deep); color: var(--paper); }
+.guide-small { color: var(--ink-faint); font-size: .9rem; }
+@media (max-width: 520px) {
+    .guide-step { grid-template-columns: 34px minmax(0, 1fr); gap: 12px; }
+    .guide-number { width: 32px; height: 32px; }
+}
+
 /* 1. FULL-WIDTH PAGE ------------------------------------------------- */
 body { background-color: var(--paper); }
 
