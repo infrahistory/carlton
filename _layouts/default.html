@@ -14,6 +14,8 @@
     {% assign here = page.url | remove: '.html' %}
     <body class="{% if here == '/' or here == '/index' %}is-home{% else %}is-inner{% endif %}">
 
+    {% include development-banner.html %}
+
     <a class="skip-link" href="#main">Skip to content</a>
 
     <div class="wrapper">
