@@ -1,0 +1,545 @@
+---
+layout: null
+title: "Add an entry"
+sitemap: false
+---
+{%- comment %}
+  A few one-question slides for writing a new entry: a person, a place,
+  a business or a topic. The first slide picks the type; each type then
+  skips the slides it doesn't need (a topic has no years or address).
+
+  Standalone (no site menu or footer) and not linked from any page; search
+  engines are asked not to list it. It builds the entry with the contribution
+  form's TEI builder (scripts/tei.js) and shows it as the site would.
+
+  Finish sends the entry to contribution_endpoint (_config.yml), the same
+  Apps Script the contribution form uses (_layouts/form.html), with the same
+  message: formVersion 3, xml, contact, website honeypot, newEntry: true.
+  The script opens a pull request and adds a row to the submissions sheet.
+  Without an endpoint, Finish only shows the thank-you slide.
+
+  Answers are kept in this browser (localStorage) until Finish.
+{% endcomment -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Add an entry · Carlton Common Ground</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <!-- Colours, fonts and the entry preview styles (.pv-*) -->
+  <link rel="stylesheet" href="styles/site.css?v={{ site.time | date: '%s' }}">
+  <script src="scripts/data.js?v={{ site.time | date: '%s' }}"></script>
+  <script src="scripts/tei.js?v={{ site.time | date: '%s' }}"></script>
+  <style>
+    html, body { height: 100%; }
+    body { background: var(--paper); color: var(--ink); font-family: var(--font-ui); display: flex; flex-direction: column; }
+
+    /* Progress: one short word per question, so you can see what's still to come */
+    .steps { display: flex; flex-wrap: wrap; gap: 4px 2px; justify-content: center; list-style: none; padding: 20px 12px 0; margin: 0; font-size: 14px; }
+    .steps li { padding: 5px 10px; border-radius: 999px; color: #a3a68c; transition: background .2s, color .2s; }
+    .steps li.done { color: var(--moss); }
+    .steps li.on { background: var(--moss); color: var(--paper); }
+    .steps s { opacity: .55; }
+    .steps li.on s { opacity: .7; }
+    @media (max-width: 420px) { .steps { font-size: 13px; padding-left: 6px; padding-right: 6px; gap: 4px 0; } .steps li { padding: 4px 6px; } .pair input[type="text"] { font-size: 17px; padding-left: 12px; padding-right: 12px; } }
+
+    form { flex: 1; display: flex; flex-direction: column; }
+    .slide { flex: 1; display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 620px; margin: 0 auto; padding: 24px 22px; }
+    .slide[hidden] { display: none; }
+    .slide.wide { max-width: 760px; justify-content: flex-start; }
+
+    h1 { font-family: var(--font-serif); font-weight: normal; font-size: clamp(1.7rem, 5vw, 2.4rem); line-height: 1.2; margin-bottom: 26px; }
+    h1:focus { outline: none; }
+    .sub { color: var(--ink-faint); font-size: 15px; margin: -16px 0 22px; }
+
+    input[type="text"], textarea {
+      width: 100%; font: inherit; font-size: 20px; padding: 14px 16px; background: #fff; color: var(--ink);
+      border: 1px solid var(--sage-dark); border-radius: 10px;
+    }
+    textarea { font-size: 17px; line-height: 1.55; resize: vertical; }
+    input::placeholder, textarea::placeholder { color: #9a9d84; }
+    input:focus, textarea:focus { outline: 2px solid var(--moss); outline-offset: 1px; border-color: var(--moss); }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .stack { display: grid; gap: 14px; }
+    .tick { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; line-height: 1.45; margin-top: 22px; cursor: pointer; }
+    .tick input { margin-top: 1px; }
+    .tick input { width: 22px; height: 22px; accent-color: var(--moss); flex: none; }
+    .tick a { color: var(--moss); }
+    .problem { color: #8a2c1d; font-size: 15px; margin-top: 12px; }
+    .problem a { color: #8a2c1d; }
+    .problem[hidden] { display: none; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+    .bar { display: flex; gap: 12px; align-items: center; width: 100%; max-width: 620px; margin: 0 auto; padding: 0 22px 30px; }
+    .bar.wide { max-width: 760px; }
+    .bar .spacer { flex: 1; }
+    .btn { font: inherit; font-size: 17px; padding: 13px 26px; border-radius: 10px; cursor: pointer; border: 1px solid var(--moss); }
+    .btn.go { background: var(--moss); color: var(--paper); }
+    .btn.go:hover { background: var(--moss-deep); }
+    .btn.back { background: none; border-color: transparent; color: var(--moss-deep); padding-left: 4px; padding-right: 4px; }
+    .btn[hidden] { display: none; }
+    .btn:focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
+
+    .pre { color: var(--ink-faint); font-size: 15px; margin-bottom: 10px; }
+    .pre .ws { display: block; font-family: var(--font-serif); font-style: italic; color: var(--moss); font-size: 18px; margin-bottom: 2px; }
+    .srcs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+    .src input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .src { position: relative; }
+    .src span { display: block; text-align: center; font-family: var(--font-serif); font-size: clamp(1.1rem, 4vw, 1.35rem); padding: 22px 6px; background: #fff;
+      border: 1px solid var(--sage-dark); border-radius: 12px; cursor: pointer; }
+    .src input:checked + span { border: 2px solid var(--moss); background: var(--paper-deep); }
+    .src input:checked + span::after { content: '✓'; position: absolute; top: 6px; right: 10px; font-size: 15px; color: var(--moss); }
+    .src input:focus-visible + span { outline: 2px solid var(--moss); outline-offset: 2px; }
+    .more { font-size: 15px; color: var(--ink-faint); margin-top: 22px; }
+    .more a { color: var(--moss); }
+    .slide.long { justify-content: flex-start; }
+    .credit { border: 0; padding: 0; margin: 0 0 6px; display: grid; gap: 10px; }
+    .credit legend { font-size: 17px; margin-bottom: 10px; padding: 0; }
+    .opt { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid var(--sage-dark); border-radius: 10px; padding: 14px 16px; cursor: pointer; font-size: 16px; }
+    .opt:has(input:checked) { border: 2px solid var(--moss); background: var(--paper-deep); }
+    .opt input { width: 20px; height: 20px; accent-color: var(--moss); flex: none; margin-top: 2px; }
+    .opt small { display: block; color: var(--ink-faint); font-size: 14px; margin-top: 2px; }
+    .fine { font-size: 14px; color: var(--ink-faint); line-height: 1.5; margin: 8px 0 0 34px; }
+    .fine a { color: var(--moss); }
+    .field { display: block; font-size: 17px; margin: 26px 0 10px; }
+    .tag { white-space: nowrap; display: inline-block; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-faint); border: 1px solid var(--paper-line); padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
+    .field + input + .fine, .problem + .fine { margin-left: 0; }
+    .kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .kind { font: inherit; font-family: var(--font-serif); font-size: clamp(1.25rem, 4vw, 1.5rem); padding: 34px 12px; background: #fff; color: var(--ink);
+      border: 1px solid var(--sage-dark); border-radius: 12px; cursor: pointer; transition: border-color .15s, background .15s; }
+    .kind:hover { border-color: var(--moss); background: var(--paper-deep); }
+    .kind[aria-pressed="true"] { border: 2px solid var(--moss); background: var(--paper-deep); }
+    .kind:focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
+
+    #pvEntry .pv-entry { background: #fff; border: 1px solid var(--paper-line); padding: 22px 20px; border-radius: 10px; }
+    .note { font-size: 14px; color: var(--ink-faint); }
+
+    @media (max-width: 520px) {
+      .bar { padding-bottom: 22px; }
+      .bar .btn.go { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <ol class="steps" id="steps" aria-hidden="true"></ol>
+  <p class="sr" id="stepOf" aria-live="polite"></p>
+
+  <form id="wizard" novalidate autocomplete="off">
+    <section class="slide" data-step="kind" data-label="who">
+      <p class="pre"><span class="ws">Who? What? Where? When?</span> Contribute something about Carlton</p>
+      <h1 tabindex="-1">I want to tell you about a Carlton…</h1>
+      <div class="kinds">
+        <button type="button" class="kind" data-kind="person" aria-pressed="false">Person</button>
+        <button type="button" class="kind" data-kind="place" aria-pressed="false">Place</button>
+        <button type="button" class="kind" data-kind="org" aria-pressed="false">Business</button>
+        <button type="button" class="kind" data-kind="topic" aria-pressed="false">Topic</button>
+      </div>
+    </section>
+
+    <section class="slide" data-step="name" data-label="who" hidden>
+      <h1 tabindex="-1" data-t="nameQ"></h1>
+      <label class="sr" for="name">Name</label>
+      <div class="stack">
+        <input type="text" id="name">
+        <div id="jobBox"><label class="sr" for="job" data-t="jobLabel"></label><input type="text" id="job"></div>
+      </div>
+      <p class="problem" id="nameProblem" role="alert" hidden></p>
+    </section>
+
+    <section class="slide" data-step="life" data-label="Where" data-kinds="person org place" hidden>
+      <h1 tabindex="-1" data-t="lifeQ"></h1>
+      <label class="sr" for="address">Address in Carlton</label>
+      <input type="text" id="address">
+    </section>
+
+    <section class="slide" data-step="years" data-label="When" data-kinds="person org place" hidden>
+      <h1 tabindex="-1" data-t="yearsQ"></h1>
+      <div class="pair">
+        <div><label class="sr" for="born" data-t="fromLabel"></label><input type="text" id="born" inputmode="numeric"></div>
+        <div><label class="sr" for="died" data-t="toLabel"></label><input type="text" id="died" inputmode="numeric"></div>
+      </div>
+    </section>
+
+    <section class="slide" data-step="sources" data-label="How" hidden>
+      <h1 tabindex="-1">How do you know?</h1>
+      <div class="srcs">
+        <label class="src"><input type="checkbox" id="srcMemory"><span>Memory</span></label>
+        <label class="src"><input type="checkbox" id="srcTrove"><span>Trove</span></label>
+        <label class="src"><input type="checkbox" id="srcOther"><span>Other</span></label>
+      </div>
+      <div class="stack links">
+        <div id="troveBox" hidden><label class="sr" for="trove">Trove link</label><input type="text" id="trove" placeholder="Trove link" inputmode="url"></div>
+        <div id="otherBox" hidden><label class="sr" for="other">Other source</label><input type="text" id="other" placeholder="Link, or where you found it"></div>
+      </div>
+      <p class="problem" id="howProblem" role="alert" hidden></p>
+      <p class="more">More than one source? <a href="form?from=wizard" id="toForm">Try our advanced contribution form.</a></p>
+    </section>
+
+    <section class="slide" data-step="story" data-label="Why" hidden>
+      <h1 tabindex="-1" data-t="storyQ"></h1>
+      <label class="sr" for="story">The story</label>
+      <textarea id="story" rows="8" placeholder="A few sentences is plenty."></textarea>
+      <p class="problem" id="storyProblem" role="alert" hidden></p>
+    </section>
+
+    <section class="slide long" data-step="you" data-label="You" hidden>
+      <h1 tabindex="-1">About you</h1>
+
+      <fieldset class="credit">
+        <legend>How should we credit this?</legend>
+        <label class="opt"><input type="radio" name="credit" id="creditAnon" checked>
+          <span><strong>Anonymous</strong>: credit as “Community Contribution”<small>The usual choice for a fact or a short addition.</small></span></label>
+        <label class="opt"><input type="radio" name="credit" id="creditNamed">
+          <span><strong>By name</strong><small>For a longer piece or a personal memory.</small></span></label>
+        <div id="authorBox" hidden>
+          <label class="sr" for="author">Your name, as it should appear</label>
+          <input type="text" id="author" placeholder="Your name, as it should appear" autocomplete="name">
+        </div>
+      </fieldset>
+
+      <label class="tick"><input type="checkbox" id="licence"> <span>I agree that what I’ve written may be published under a <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> licence and credited <span id="creditAs">as “Community Contribution”</span>.</span></label>
+      <p class="fine">In short: anyone, including us, may share, copy and build on what you’ve written, as long as they credit it and don’t use it to make money. Once you’ve sent it, this permission can’t be withdrawn, though you can still <a href="about#takedown" target="_blank" rel="noopener">ask us to take something down</a>.</p>
+
+      <label class="field" for="contact">How might we contact you? <span class="tag">Not published</span></label>
+      <input type="text" id="contact" placeholder="Email or phone" autocomplete="email">
+      <p class="fine">Only the editors see this. We won’t contact everyone, but it helps if we have a question about your entry. <a href="about#privacy" target="_blank" rel="noopener">How we handle your details</a></p>
+
+      <p class="problem" id="youProblem" role="alert" hidden></p>
+      <p class="fine">Suggestions are semi-public once sent (we have a large project team). Please don’t include anything private; <a href="about#contact" target="_blank" rel="noopener">email us</a> instead.</p>
+    </section>
+
+    <section class="slide wide" data-step="check" data-label="Check" hidden>
+      <h1 tabindex="-1">Look right?</h1>
+      <div id="pvEntry"></div>
+      <p class="problem" id="sendProblem" role="alert" hidden></p>
+    </section>
+
+    <section class="slide" data-step="done" hidden>
+      <h1 tabindex="-1">Thank you!</h1>
+      <p class="note" id="doneNote">The editors will read it soon.</p>
+    </section>
+
+    <!-- Left empty by people; bots that fill it are ignored by the script -->
+    <div class="sr" aria-hidden="true"><label for="website">Website</label><input type="text" id="website" tabindex="-1" autocomplete="off"></div>
+
+    <div class="bar" id="bar">
+      <button type="button" class="btn back" id="backBtn">← Back</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn go" id="nextBtn">Next</button>
+    </div>
+  </form>
+
+<script>
+  // Every entry on the site, to stop a second entry with the same name
+  window.ENTRY_FILES = [{% for f in site.static_files %}{% if f.path contains '/civic/' and f.extname == '.xml' %}"{{ f.basename }}",{% endif %}{% endfor %}];
+</script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const val = (id) => $(id).value.trim();
+  const form = $('wizard');
+  const slides = [...document.querySelectorAll('.slide')];
+  const KEY = 'cg-add-an-entry-v1';
+  const FIELDS = ['name', 'born', 'died', 'address', 'job', 'story', 'srcMemory', 'srcTrove', 'trove', 'srcOther', 'other', 'creditAnon', 'creditNamed', 'author', 'contact', 'licence'];
+  const PROBLEMS = ['nameProblem', 'howProblem', 'storyProblem', 'youProblem', 'sendProblem'];
+  // The contribution form's Apps Script (apps-script/Code.gs)
+  const ENDPOINT = {{ site.contribution_endpoint | default: '' | jsonify }};
+  let current = 0;
+  let kind = '';
+
+  // The words on each slide, by type. {n} is the name given on slide two.
+  const TEXT = {
+    person: {
+      nameQ: 'Who are you adding?', namePh: 'Full name, e.g. Ellen Hogan',
+      yearsQ: 'When did {n} live?', fromLabel: 'Born', fromPh: 'Born (optional)', toLabel: 'Died', toPh: 'Died (optional)',
+      lifeQ: 'Where did {n} live?', addressPh: 'Address (optional)', jobLabel: 'Occupation', jobPh: 'Occupation (optional)',
+      storyQ: 'Why? Tell us the story.'
+    },
+    place: {
+      nameQ: 'Which place?', namePh: 'Name, e.g. Trades Hall',
+      yearsQ: 'When was it there?', fromLabel: 'Built', fromPh: 'Built (optional)', toLabel: 'Gone', toPh: 'Gone (optional)',
+      lifeQ: 'Where is it?', addressPh: 'Address (optional)', jobLabel: 'Use', jobPh: 'Use (optional)',
+      storyQ: 'Why? Tell us the story.'
+    },
+    org: {
+      nameQ: 'What was it called?', namePh: 'Name, e.g. Carlton Brewery',
+      yearsQ: 'When was it open?', fromLabel: 'Opened', fromPh: 'Opened (optional)', toLabel: 'Closed', toPh: 'Closed (optional)',
+      lifeQ: 'Where was it?', addressPh: 'Address (optional)', jobLabel: 'What it did', jobPh: 'What it did (optional)',
+      storyQ: 'Why? Tell us the story.'
+    },
+    topic: {
+      nameQ: 'What\'s the topic?', namePh: 'e.g. The 1880s land boom',
+      storyQ: 'Why? Tell us the story.'
+    }
+  };
+  const SHORT = { person: 'them', place: 'it', org: 'it', topic: 'it' };
+
+  // Slides for the chosen type, in order
+  const route = () => slides.filter((s) => !s.dataset.kinds || s.dataset.kinds.split(' ').includes(kind));
+
+  // Same file-name rule as the contribution form and apps-script/Code.gs
+  const fileNameOf = (t) => String(t).trim().replace(/\s+/g, '-').replace(/[^a-zA-Z0-9_\-]/g, '').replace(/--+/g, '-');
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // How do you know? The buttons become ordinary references behind the scenes
+  const isUrl = (t) => /^https?:\/\/\S+$/i.test(t);
+  function sourcesOf() {
+    const out = [];
+    if ($('srcMemory').checked) out.push({ text: 'Personal memory of the contributor' });
+    if ($('srcTrove').checked && val('trove')) out.push({ text: 'Trove', href: val('trove') });
+    if ($('srcOther').checked && val('other')) out.push(isUrl(val('other')) ? { href: val('other') } : { text: val('other') });
+    return out;
+  }
+
+  const named = () => $('creditNamed').checked && !!val('author');
+
+  function collect() {
+    const name = val('name').replace(/\s+/g, ' ');
+    const parts = name.split(' ');
+    const surname = kind === 'person' && parts.length > 1 ? parts.pop() : '';
+    const dated = kind !== 'topic';
+    return {
+      recordId: fileNameOf(name), title: name, kind,
+      forenames: kind === 'person' ? parts.join(' ') : '', surname,
+      authors: named() ? [val('author')] : [], kept: false,
+      credits: { community: !named(), computerDraft: false, computerAdditions: false },
+      dates: dated ? { from: val('born'), to: val('died'), approximate: false } : {},
+      otherNames: [], legalStatuses: [], chronology: [], relations: [], recordSources: [],
+      places: dated && val('address') ? [{ address: val('address') }] : [],
+      occupations: dated && val('job') ? [{ term: val('job') }] : [],
+      sources: sourcesOf(),
+      summary: '',
+      articleHtml: val('story').split(/\n+/).map((l) => l.trim()).filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join(''),
+      note: 'Contributed through the Add an entry page'
+    };
+  }
+
+  /* Kept on this device until Finish */
+  const isBox = (f) => $(f).type === 'checkbox' || $(f).type === 'radio';
+  function save() {
+    const d = { kind };
+    FIELDS.forEach((f) => { d[f] = isBox(f) ? $(f).checked : $(f).value; });
+    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* private mode */ }
+  }
+  function clear() {
+    FIELDS.forEach((f) => { if (isBox(f)) $(f).checked = false; else $(f).value = ''; });
+    try { localStorage.removeItem(KEY); } catch (e) { /* private mode */ }
+  }
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || '{}');
+    if (TEXT[d.kind]) kind = d.kind;
+    FIELDS.forEach((f) => { if (f in d) { if (isBox(f)) $(f).checked = !!d[f]; else $(f).value = d[f]; } });
+  } catch (e) { /* ignore */ }
+
+  // How the questions name the subject: a first name, or the place's name
+  function shortName() {
+    const full = val('name');
+    if (kind !== 'person') return full || SHORT[kind];
+    const n = full.split(/\s+/)[0];
+    return /^(mr|mrs|miss|ms|dr|rev)\.?$/i.test(n) ? full : (n || SHORT.person);
+  }
+
+  function applyText() {
+    const t = TEXT[kind] || TEXT.person;
+    const fill = (s) => (s || '').replace('{n}', shortName());
+    document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = fill(t[el.dataset.t]); });
+    $('name').placeholder = t.namePh;
+    $('born').placeholder = t.fromPh || '';
+    $('died').placeholder = t.toPh || '';
+    $('address').placeholder = t.addressPh || '';
+    $('job').placeholder = t.jobPh || '';
+    $('jobBox').hidden = !t.jobPh;
+    $('troveBox').hidden = !$('srcTrove').checked;
+    $('authorBox').hidden = !$('creditNamed').checked;
+    $('creditAs').textContent = $('creditNamed').checked ? 'to me by the name above' : 'as “Community Contribution”';
+    $('otherBox').hidden = !$('srcOther').checked;
+    document.querySelectorAll('.kind').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
+  }
+
+  async function problem(step) {
+    if (step === 'name') {
+      const file = fileNameOf(val('name'));
+      if (!file) return { el: 'nameProblem', focus: 'name', text: 'Add a name.' };
+      let taken = (window.ENTRY_FILES || []).includes(file) ? file : '';
+      if (!taken) {
+        try {
+          const idx = await CGData.index();
+          taken = idx.files.flatMap((f) => f.linked || []).find((id) => fileNameOf(id) === file) || '';
+        } catch (e) { /* the editors will catch a clash */ }
+      }
+      if (taken) return { el: 'nameProblem', focus: 'name', text: `${val('name')} is already on the site. `, link: `civic?id=${encodeURIComponent(taken)}` };
+    }
+    if (step === 'sources') {
+      if ($('srcTrove').checked && !/^https?:\/\/(\w+\.)?trove\.nla\.gov\.au\//i.test(val('trove'))) {
+        return { el: 'howProblem', focus: 'trove', text: val('trove') ? 'That isn\'t a Trove link.' : 'Paste the Trove link.' };
+      }
+      if ($('srcOther').checked && !val('other')) return { el: 'howProblem', focus: 'other', text: 'Add a link, or where you found it.' };
+    }
+    if (step === 'story' && !val('story')) return { el: 'storyProblem', focus: 'story', text: 'Write a sentence or two.' };
+    if (step === 'you') {
+      if ($('creditNamed').checked && !val('author')) return { el: 'youProblem', focus: 'author', text: 'Add your name, or choose Anonymous.' };
+      if (!$('licence').checked) return { el: 'youProblem', focus: 'licence', text: 'Tick the licence box to go on.' };
+      if (!val('contact')) return { el: 'youProblem', focus: 'contact', text: 'Add an email or phone number.' };
+    }
+    return null;
+  }
+  function showProblem(p) {
+    PROBLEMS.forEach((id) => { $(id).hidden = true; });
+    if (!p) return;
+    const el = $(p.el);
+    el.replaceChildren(p.text);
+    if (p.link) { const a = document.createElement('a'); a.href = p.link; a.textContent = 'Open it'; el.append(a); }
+    el.hidden = false;
+    $(p.focus).focus();
+  }
+
+  function show(slide) {
+    const steps = route();
+    current = steps.indexOf(slide);
+    slides.forEach((s) => { s.hidden = s !== slide; });
+    const step = slide.dataset.step;
+    applyText();
+    if (step === 'check') {
+      $('pvEntry').innerHTML = TEIEntry.render(TEIEntry.build(collect()));
+      // Links in the preview would leave the page
+      $('pvEntry').querySelectorAll('a').forEach((a) => a.addEventListener('click', (e) => e.preventDefault()));
+    }
+    $('backBtn').hidden = current === 0 || step === 'done';
+    // Picking a type moves on by itself
+    $('nextBtn').hidden = step === 'kind';
+    nextLabel();
+    $('bar').classList.toggle('wide', step === 'check');
+    // One word per question. Before a type is picked, show a person's.
+    // Who/What is one crumb (the type and the name); it says Who or What once a type is picked
+    const label = (l) => (l === 'who' ? (!kind ? 'Who/What' : kind === 'person' ? 'Who' : 'What') : l);
+    // Every crumb shows for every type, so the row keeps its length; ones a type skips are struck through
+    const asked = [...new Set(slides.map((sl) => sl.dataset.label).filter(Boolean))];
+    const used = new Set(steps.map((sl) => sl.dataset.label));
+    const at = asked.indexOf(slide.dataset.label);
+    $('steps').replaceChildren(...asked.map((l, n) => {
+      const li = document.createElement('li');
+      // Once a type is picked, Who/What stays but the part that doesn't apply is struck through
+      if (l === 'who' && kind) {
+        const person = kind === 'person';
+        const part = (t, off) => { const e = document.createElement(off ? 's' : 'span'); e.textContent = t; return e; };
+        li.append(part('Who', !person), part('/', true), part('What', person));
+      } else if (!used.has(l)) {
+        const e = document.createElement('s');
+        e.textContent = label(l);
+        li.append(e);
+      } else li.textContent = label(l);
+      li.className = step === 'done' || n < at ? 'done' : n === at ? 'on' : '';
+      return li;
+    }));
+    $('stepOf').textContent = at >= 0 ? `Step ${[...asked].slice(0, at + 1).filter((l) => used.has(l)).length} of ${asked.filter((l) => used.has(l)).length}: ${label(slide.dataset.label)}` : '';
+    window.scrollTo({ top: 0 });
+    const focus = step === 'kind' ? (slide.querySelector('[aria-pressed="true"]') || slide.querySelector('.kind'))
+      : step === 'you' ? null : slide.querySelector('input, textarea');
+    (focus || slide.querySelector('h1')).focus({ preventScroll: true });
+  }
+
+  // On a slide where everything can be left blank, Next reads Skip until something is typed
+  const OPTIONAL = ['years', 'life', 'sources'];
+  function nextLabel() {
+    const slide = route()[current];
+    const step = slide.dataset.step;
+    const empty = ![...slide.querySelectorAll('input, textarea')].some((i) => (i.type === 'checkbox' ? i.checked : i.value.trim()));
+    $('nextBtn').textContent = step === 'check' ? (ENDPOINT ? 'Send' : 'Finish') : step === 'done' ? 'Add another'
+      : OPTIONAL.includes(step) && empty ? 'Skip' : 'Next';
+  }
+
+  // Sends the entry the same way the contribution form does
+  let sending = false;
+  async function send() {
+    if (!ENDPOINT) { $('doneNote').textContent = 'Preview only: nothing was sent.'; return true; }
+    if (sending) return false;
+    const entry = collect();
+    const xml = TEIEntry.build(entry);
+    const bad = TEIEntry.check(entry).find((c) => c.level === 'error');
+    if (bad) { showProblem({ el: 'sendProblem', focus: 'nextBtn', text: bad.text }); return false; }
+    sending = true;
+    $('nextBtn').disabled = true;
+    $('nextBtn').textContent = 'Sending…';
+    showProblem(null);
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          formVersion: 3, xml, targetId: '', website: $('website').value,
+          // Goes to the private submissions sheet only, never into the entry
+          contact: val('contact'),
+          records: [],
+          newEntry: true
+        })
+      });
+      const result = await res.json();
+      if (result.status !== 'success') throw new Error(result.message || 'It wasn\'t accepted.');
+      return true;
+    } catch (err) {
+      showProblem({ el: 'sendProblem', focus: 'nextBtn', text: `Didn't send: ${err.message} Please try again.` });
+      return false;
+    } finally {
+      sending = false;
+      $('nextBtn').disabled = false;
+      nextLabel();
+    }
+  }
+
+  async function next() {
+    const steps = route();
+    const step = steps[current].dataset.step;
+    if (step === 'done') { kind = ''; return show(steps[0]); }
+    if (step === 'check') {
+      const ok = await send();
+      if (ok) { clear(); show(steps[current + 1]); }
+      return;
+    }
+    const p = await problem(step);
+    showProblem(p);
+    if (!p) show(steps[current + 1]);
+  }
+  document.querySelectorAll('.kind').forEach((b) => b.addEventListener('click', () => {
+    kind = b.dataset.kind;
+    save();
+    show(route()[1]);
+  }));
+  $('nextBtn').addEventListener('click', next);
+  $('backBtn').addEventListener('click', () => { showProblem(null); show(route()[current - 1]); });
+  form.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.matches('input[type="text"]')) { e.preventDefault(); next(); }
+  });
+  form.addEventListener('submit', (e) => e.preventDefault());
+  form.addEventListener('input', () => { save(); nextLabel(); PROBLEMS.forEach((id) => { $(id).hidden = true; }); });
+  form.addEventListener('change', save);
+  // Ticking Trove or Other opens its box
+  ['creditAnon', 'creditNamed'].forEach((id) => $(id).addEventListener('change', () => {
+    applyText();
+    if ($('creditNamed').checked) $('author').focus();
+  }));
+
+  // One source here; the full form takes more
+  const SRC = ['srcMemory', 'srcTrove', 'srcOther'];
+  SRC.forEach((id) => $(id).addEventListener('change', () => {
+    if ($(id).checked) SRC.filter((o) => o !== id).forEach((o) => { $(o).checked = false; });
+    save();
+  }));
+  // Carries what's been written so far into the contribution form (read by _layouts/form.html)
+  $('toForm').addEventListener('click', () => {
+    try { sessionStorage.setItem('cg-wizard-handoff', JSON.stringify({ xml: TEIEntry.build(collect()), contact: val('contact') })); } catch (e) { /* the form opens empty */ }
+  });
+  ['srcTrove', 'srcOther'].forEach((id) => $(id).addEventListener('change', () => {
+    applyText();
+    nextLabel();
+    const box = $(id === 'srcTrove' ? 'trove' : 'other');
+    if ($(id).checked) box.focus();
+  }));
+  show(slides[0]);
+})();
+</script>
+</body>
+</html>
