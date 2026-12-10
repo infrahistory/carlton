@@ -120,6 +120,7 @@ sitemap: false
     .research-link { display: inline-block; padding: 13px 20px; background: var(--moss); color: var(--paper); border-radius: 10px; font-size: 17px; text-decoration: none; }
     .research-link:hover { background: var(--moss-deep); }
     .research-link:focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
+    .research-refresh { background: #fff; color: var(--moss-deep); }
 
     #pvEntry .pv-entry { background: #fff; border: 1px solid var(--paper-line); padding: 22px 20px; border-radius: 10px; }
     .note { font-size: 14px; color: var(--ink-faint); }
@@ -152,10 +153,11 @@ sitemap: false
     <section class="slide" data-step="research" data-label="Find" hidden>
       <p class="pre"><span class="ws" id="researchSource"></span> A starting point from Carlton's historical records</p>
       <h1 tabindex="-1">Search Trove for this lead</h1>
-      <p id="researchDetail"></p>
+      <p id="researchDetail" aria-live="polite"></p>
       <p>Try these search terms:</p>
       <p><strong id="researchTerms"></strong></p>
       <p><a class="research-link" id="researchLink" target="_blank" rel="noopener">Search Trove <span aria-hidden="true">↗</span></a></p>
+      <p><button type="button" class="btn research-refresh" id="refreshLead">Try another lead</button></p>
       <p class="note">The directory or roll gives you a clue, not the full story. Look for an article that adds context. When you return, continue to the wizard and enter what you find. Later, you can add the article's own Trove link as a source; the search page itself is not a citation.</p>
     </section>
 
@@ -314,7 +316,8 @@ sitemap: false
   ];
 
   function chooseLucky() {
-    luckyLead = LUCKY[Math.floor(Math.random() * LUCKY.length)];
+    const choices = LUCKY.filter((idea) => idea.id !== luckyLead?.id);
+    luckyLead = choices[Math.floor(Math.random() * choices.length)];
     kind = luckyLead.kind;
     $('name').value = luckyLead.name;
     $('job').value = luckyLead.job;
@@ -593,6 +596,7 @@ sitemap: false
     show(route()[1]);
   }));
   $('nextBtn').addEventListener('click', next);
+  $('refreshLead').addEventListener('click', chooseLucky);
   $('backBtn').addEventListener('click', () => { showProblem(null); show(route()[current - 1]); });
   form.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.matches('input[type="text"]')) { e.preventDefault(); next(); }
