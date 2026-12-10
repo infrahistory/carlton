@@ -114,6 +114,8 @@ sitemap: false
     .kind:hover { border-color: var(--moss); background: var(--paper-deep); }
     .kind[aria-pressed="true"] { border: 2px solid var(--moss); background: var(--paper-deep); }
     .kind:focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
+    .kind.lucky { width: 100%; margin-top: 14px; padding: 16px; font-family: var(--font-ui); font-size: 17px; }
+    .lucky-note { margin: 8px 0 0; text-align: center; }
 
     #pvEntry .pv-entry { background: #fff; border: 1px solid var(--paper-line); padding: 22px 20px; border-radius: 10px; }
     .note { font-size: 14px; color: var(--ink-faint); }
@@ -138,6 +140,8 @@ sitemap: false
         <button type="button" class="kind" data-kind="org" aria-pressed="false">Business</button>
         <button type="button" class="kind" data-kind="topic" aria-pressed="false">Topic</button>
       </div>
+      <button type="button" class="kind lucky" id="luckyBtn">I'm feeling lucky</button>
+      <p class="sub lucky-note">Get a local-history research lead, with a Trove search and a few draft details to get started.</p>
     </section>
 
     <section class="slide" data-step="name" data-label="who" hidden>
@@ -147,6 +151,7 @@ sitemap: false
         <input type="text" id="name">
         <div id="jobBox"><label class="sr" for="job" data-t="jobLabel"></label><input type="text" id="job"></div>
       </div>
+      <p class="note">Using a research lead? Replace this draft with the specific name you find.</p>
       <p class="problem" id="nameProblem" role="alert" hidden></p>
     </section>
 
@@ -172,7 +177,7 @@ sitemap: false
         <label class="src"><input type="checkbox" id="srcOther"><span>Other</span></label>
       </div>
       <div class="stack links">
-        <div id="troveBox" hidden><label class="sr" for="trove">Trove link</label><input type="text" id="trove" placeholder="Trove link" inputmode="url"></div>
+        <div id="troveBox" hidden><label class="sr" for="trove">Trove link</label><input type="text" id="trove" placeholder="Trove link" inputmode="url"><p class="fine trove-hint" id="troveHint"></p></div>
         <div id="otherBox" hidden><label class="sr" for="other">Other source</label><input type="text" id="other" placeholder="Link, or where you found it"></div>
       </div>
       <p class="problem" id="howProblem" role="alert" hidden></p>
@@ -183,6 +188,7 @@ sitemap: false
       <h1 tabindex="-1" data-t="storyQ"></h1>
       <label class="sr" for="story">The story</label>
       <textarea id="story" rows="8" placeholder="A few sentences is plenty."></textarea>
+      <p class="note" id="storyStarterNote" hidden>This is a writing prompt. Replace it with what you learn from your sources before sending.</p>
       <p class="problem" id="storyProblem" role="alert" hidden></p>
     </section>
 
@@ -278,6 +284,35 @@ sitemap: false
   };
   const SHORT = { person: 'them', place: 'it', org: 'it', topic: 'it' };
 
+  // Bundled research leads: selecting one never needs a server request.
+  // These are starting points, not claims; contributors should verify and refine them.
+  const LUCKY = [
+    { kind: 'org', name: 'A Carlton milk bar', job: 'Milk bar or corner shop', query: 'Carlton milk bar', story: 'What can you find about a Carlton milk bar or corner shop? Add the name and details you can verify from your sources.' },
+    { kind: 'place', name: 'A Carlton picture theatre', job: 'Cinema or picture theatre', query: 'Carlton picture theatre', story: 'What can you find about a picture theatre in Carlton? Add its name, location and details you can verify from your sources.' },
+    { kind: 'topic', name: 'Markets and street trading in Carlton', query: 'Carlton street market hawker', story: 'What can you find about markets or street trading in Carlton? Add the people, places and details you can verify from your sources.' },
+    { kind: 'org', name: 'A Carlton bootmaker', job: 'Bootmaker or shoemaker', query: 'Carlton bootmaker shoemaker', story: 'What can you find about a bootmaker in Carlton? Add the business name and details you can verify from your sources.' },
+    { kind: 'topic', name: 'The lives of Carlton boarding-house residents', query: 'Carlton boarding house residents', story: 'What can you find about boarding houses and the people who lived in them? Add names and details you can verify from your sources.' },
+    { kind: 'place', name: 'A Carlton public well or water pump', job: 'Public well or water pump', query: 'Carlton public well water pump', story: 'What can you find about a public well or water pump in Carlton? Add its location and details you can verify from your sources.' }
+  ];
+
+  function chooseLucky() {
+    const idea = LUCKY[Math.floor(Math.random() * LUCKY.length)];
+    kind = idea.kind;
+    $('name').value = idea.name;
+    $('job').value = idea.job || '';
+    $('address').value = '';
+    $('born').value = '';
+    $('died').value = '';
+    $('story').value = idea.story;
+    $('srcTrove').checked = true;
+    $('srcMemory').checked = false;
+    $('srcOther').checked = false;
+    $('trove').value = `https://trove.nla.gov.au/search/category/newspapers?keyword=${encodeURIComponent(idea.query)}`;
+    $('other').value = '';
+    save();
+    show(route()[1]);
+  }
+
   // Slides for the chosen type, in order
   const route = () => slides.filter((s) => !s.dataset.kinds || s.dataset.kinds.split(' ').includes(kind));
 
@@ -353,7 +388,23 @@ sitemap: false
     $('address').placeholder = t.addressPh || '';
     $('job').placeholder = t.jobPh || '';
     $('jobBox').hidden = !t.jobPh;
+    $('storyStarterNote').hidden = !LUCKY.some((idea) => idea.story === val('story'));
     $('troveBox').hidden = !$('srcTrove').checked;
+    const troveHint = $('troveHint');
+    troveHint.replaceChildren();
+    try {
+      const troveUrl = new URL(val('trove'));
+      const query = troveUrl.searchParams.get('keyword');
+      if (query) {
+        troveHint.append(`Search Trove for “${query}” `);
+        const link = document.createElement('a');
+        link.href = troveUrl.href;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = 'Open search';
+        troveHint.append(link);
+      }
+    } catch (e) { /* not a URL yet */ }
     $('authorBox').hidden = !$('creditNamed').checked;
     $('creditAs').textContent = $('creditNamed').checked ? 'to me by the name above' : 'as “Community Contribution”';
     $('otherBox').hidden = !$('srcOther').checked;
@@ -504,6 +555,7 @@ sitemap: false
     if (!p) show(steps[current + 1]);
   }
   document.querySelectorAll('.kind').forEach((b) => b.addEventListener('click', () => {
+    if (b.id === 'luckyBtn') return chooseLucky();
     kind = b.dataset.kind;
     save();
     show(route()[1]);
@@ -514,7 +566,11 @@ sitemap: false
     if (e.key === 'Enter' && e.target.matches('input[type="text"]')) { e.preventDefault(); next(); }
   });
   form.addEventListener('submit', (e) => e.preventDefault());
-  form.addEventListener('input', () => { save(); nextLabel(); PROBLEMS.forEach((id) => { $(id).hidden = true; }); });
+  form.addEventListener('input', () => {
+    save(); nextLabel();
+    $('storyStarterNote').hidden = !LUCKY.some((idea) => idea.story === val('story'));
+    PROBLEMS.forEach((id) => { $(id).hidden = true; });
+  });
   form.addEventListener('change', save);
   // Ticking Trove or Other opens its box
   ['creditAnon', 'creditNamed'].forEach((id) => $(id).addEventListener('change', () => {
