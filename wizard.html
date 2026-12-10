@@ -5,8 +5,9 @@ sitemap: false
 ---
 {%- comment %}
   A few one-question slides for writing a new entry: a person, a place,
-  a business or a topic. The first slide picks the type; each type then
-  skips the slides it doesn't need (a topic has no years or address).
+  a business or a topic. People can choose a type or get a static research
+  lead from the local directory and electoral-roll sample; lucky leads open
+  a Trove search step before continuing through the same entry workflow.
 
   Standalone (no site menu or footer) and not linked from any page; search
   engines are asked not to list it. It builds the entry with the contribution
@@ -116,6 +117,9 @@ sitemap: false
     .kind:focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
     .kind.lucky { width: 100%; margin-top: 14px; padding: 16px; font-family: var(--font-ui); font-size: 17px; }
     .lucky-note { margin: 8px 0 0; text-align: center; }
+    .research-link { display: inline-block; padding: 13px 20px; background: var(--moss); color: var(--paper); border-radius: 10px; font-size: 17px; text-decoration: none; }
+    .research-link:hover { background: var(--moss-deep); }
+    .research-link:focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
 
     #pvEntry .pv-entry { background: #fff; border: 1px solid var(--paper-line); padding: 22px 20px; border-radius: 10px; }
     .note { font-size: 14px; color: var(--ink-faint); }
@@ -141,7 +145,17 @@ sitemap: false
         <button type="button" class="kind" data-kind="topic" aria-pressed="false">Topic</button>
       </div>
       <button type="button" class="kind lucky" id="luckyBtn">I'm feeling lucky</button>
-      <p class="sub lucky-note">Get a local-history research lead, with a Trove search and a few draft details to get started.</p>
+      <p class="sub lucky-note">Get a name from a historical directory or electoral roll, then look for more in Trove.</p>
+    </section>
+
+    <section class="slide" data-step="research" data-label="Find" hidden>
+      <p class="pre"><span class="ws" id="researchSource"></span> A starting point from Carlton's historical records</p>
+      <h1 tabindex="-1">Search Trove for this lead</h1>
+      <p id="researchDetail"></p>
+      <p>Try these search terms:</p>
+      <p><strong id="researchTerms"></strong></p>
+      <p><a class="research-link" id="researchLink" target="_blank" rel="noopener">Search Trove <span aria-hidden="true">↗</span></a></p>
+      <p class="note">The directory or roll gives you a clue, not the full story. Look for an article that adds context. When you return, continue to the wizard and enter what you find. Later, you can add the article's own Trove link as a source; the search page itself is not a citation.</p>
     </section>
 
     <section class="slide" data-step="name" data-label="who" hidden>
@@ -188,7 +202,6 @@ sitemap: false
       <h1 tabindex="-1" data-t="storyQ"></h1>
       <label class="sr" for="story">The story</label>
       <textarea id="story" rows="8" placeholder="A few sentences is plenty."></textarea>
-      <p class="note" id="storyStarterNote" hidden>This is a writing prompt. Replace it with what you learn from your sources before sending.</p>
       <p class="problem" id="storyProblem" role="alert" hidden></p>
     </section>
 
@@ -256,6 +269,7 @@ sitemap: false
   const ENDPOINT = {{ site.contribution_endpoint | default: '' | jsonify }};
   let current = 0;
   let kind = '';
+  let luckyLead = null;
 
   // The words on each slide, by type. {n} is the name given on slide two.
   const TEXT = {
@@ -286,35 +300,49 @@ sitemap: false
 
   // Bundled research leads: selecting one never needs a server request.
   // These are starting points, not claims; contributors should verify and refine them.
+  // A small, deliberately static sample drawn from _data/directory and
+  // _data/electoral-roll. Keep the source wording/year alongside each lead.
   const LUCKY = [
-    { kind: 'org', name: 'A Carlton milk bar', job: 'Milk bar or corner shop', query: 'Carlton milk bar', story: 'What can you find about a Carlton milk bar or corner shop? Add the name and details you can verify from your sources.' },
-    { kind: 'place', name: 'A Carlton picture theatre', job: 'Cinema or picture theatre', query: 'Carlton picture theatre', story: 'What can you find about a picture theatre in Carlton? Add its name, location and details you can verify from your sources.' },
-    { kind: 'topic', name: 'Markets and street trading in Carlton', query: 'Carlton street market hawker', story: 'What can you find about markets or street trading in Carlton? Add the people, places and details you can verify from your sources.' },
-    { kind: 'org', name: 'A Carlton bootmaker', job: 'Bootmaker or shoemaker', query: 'Carlton bootmaker shoemaker', story: 'What can you find about a bootmaker in Carlton? Add the business name and details you can verify from your sources.' },
-    { kind: 'topic', name: 'The lives of Carlton boarding-house residents', query: 'Carlton boarding house residents', story: 'What can you find about boarding houses and the people who lived in them? Add names and details you can verify from your sources.' },
-    { kind: 'place', name: 'A Carlton public well or water pump', job: 'Public well or water pump', query: 'Carlton public well water pump', story: 'What can you find about a public well or water pump in Carlton? Add its location and details you can verify from your sources.' }
+    { id: 'walker-1920', source: 'Directory', year: 1920, listing: '16 Walker, M., ice cream fctry', kind: 'org', name: "M. Walker's ice cream factory", address: '16 Barkly Place', job: 'Ice cream factory', query: 'M. Walker ice cream factory Carlton Barkly Place' },
+    { id: 'magg-ullin-1945', source: 'Directory', year: 1945, listing: '122-28 Magg & Ullin Pty Ltd, engnrs', kind: 'org', name: 'Magg & Ullin Pty Ltd', address: '122-28 Berkley Street', job: 'Engineers', query: 'Magg and Ullin engineers Carlton Berkley Street' },
+    { id: 'florant-1920', source: 'Directory', year: 1920, listing: '39 Florant & Co, leadlight mnfrs', kind: 'org', name: 'Florant & Co', address: '39 Barkly Place', job: 'Leadlight manufacturers', query: 'Florant and Co leadlight Carlton Barkly Place' },
+    { id: 'keily-1905', source: 'Electoral roll', year: 1905, listing: 'John Keily, 13 Bambridge Place, hawker', kind: 'person', name: 'John Keily', address: '13 Bambridge Place', job: 'Hawker', query: 'John Keily hawker Carlton Bambridge Place' },
+    { id: 'carew-1905', source: 'Electoral roll', year: 1905, listing: 'Annie Carew, 31 Barry Street, dressmaker', kind: 'person', name: 'Annie Carew', address: '31 Barry Street', job: 'Dressmaker', query: 'Annie Carew dressmaker Carlton Barry Street' },
+    { id: 'moore-1905', source: 'Electoral roll', year: 1905, listing: 'Benjamin Moore, 1 Berkeley Place, plumber', kind: 'person', name: 'Benjamin Moore', address: '1 Berkeley Place', job: 'Plumber', query: 'Benjamin Moore plumber Carlton Berkeley Place' },
+    { id: 'griffiths-1919', source: 'Electoral roll', year: 1919, listing: 'Stanley Frederick Griffiths, 38 Barry Street, painter', kind: 'person', name: 'Stanley Frederick Griffiths', address: '38 Barry Street', job: 'Painter', query: 'Stanley Frederick Griffiths painter Carlton Barry Street' }
   ];
 
   function chooseLucky() {
-    const idea = LUCKY[Math.floor(Math.random() * LUCKY.length)];
-    kind = idea.kind;
-    $('name').value = idea.name;
-    $('job').value = idea.job || '';
-    $('address').value = '';
+    luckyLead = LUCKY[Math.floor(Math.random() * LUCKY.length)];
+    kind = luckyLead.kind;
+    $('name').value = luckyLead.name;
+    $('job').value = luckyLead.job;
+    $('address').value = luckyLead.address;
     $('born').value = '';
     $('died').value = '';
-    $('story').value = idea.story;
-    $('srcTrove').checked = true;
+    $('story').value = '';
     $('srcMemory').checked = false;
+    $('srcTrove').checked = false;
     $('srcOther').checked = false;
-    $('trove').value = `https://trove.nla.gov.au/search/category/newspapers?keyword=${encodeURIComponent(idea.query)}`;
+    $('trove').value = '';
     $('other').value = '';
+    renderResearchLead();
     save();
-    show(route()[1]);
+    show(route().find((slide) => slide.dataset.step === 'research'));
+  }
+
+  function renderResearchLead() {
+    if (!luckyLead) return;
+    const search = new URL('https://trove.nla.gov.au/search/category/newspapers');
+    search.searchParams.set('keyword', luckyLead.query);
+    $('researchSource').textContent = `${luckyLead.year} ${luckyLead.source}`;
+    $('researchDetail').textContent = `The ${luckyLead.year} ${luckyLead.source.toLowerCase()} lists “${luckyLead.listing}”.`;
+    $('researchTerms').textContent = luckyLead.query;
+    $('researchLink').href = search.href;
   }
 
   // Slides for the chosen type, in order
-  const route = () => slides.filter((s) => !s.dataset.kinds || s.dataset.kinds.split(' ').includes(kind));
+  const route = () => slides.filter((s) => (s.dataset.step !== 'research' || !!luckyLead) && (!s.dataset.kinds || s.dataset.kinds.split(' ').includes(kind)));
 
   // Same file-name rule as the contribution form and apps-script/Code.gs
   const fileNameOf = (t) => String(t).trim().replace(/\s+/g, '-').replace(/[^a-zA-Z0-9_\-]/g, '').replace(/--+/g, '-');
@@ -356,18 +384,21 @@ sitemap: false
   /* Kept on this device until Finish */
   const isBox = (f) => $(f).type === 'checkbox' || $(f).type === 'radio';
   function save() {
-    const d = { kind };
+    const d = { kind, luckyLead: luckyLead?.id || '' };
     FIELDS.forEach((f) => { d[f] = isBox(f) ? $(f).checked : $(f).value; });
     try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* private mode */ }
   }
   function clear() {
+    luckyLead = null;
     FIELDS.forEach((f) => { if (isBox(f)) $(f).checked = false; else $(f).value = ''; });
     try { localStorage.removeItem(KEY); } catch (e) { /* private mode */ }
   }
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || '{}');
     if (TEXT[d.kind]) kind = d.kind;
+    luckyLead = LUCKY.find((idea) => idea.id === d.luckyLead) || null;
     FIELDS.forEach((f) => { if (f in d) { if (isBox(f)) $(f).checked = !!d[f]; else $(f).value = d[f]; } });
+    renderResearchLead();
   } catch (e) { /* ignore */ }
 
   // How the questions name the subject: a first name, or the place's name
@@ -388,7 +419,6 @@ sitemap: false
     $('address').placeholder = t.addressPh || '';
     $('job').placeholder = t.jobPh || '';
     $('jobBox').hidden = !t.jobPh;
-    $('storyStarterNote').hidden = !LUCKY.some((idea) => idea.story === val('story'));
     $('troveBox').hidden = !$('srcTrove').checked;
     const troveHint = $('troveHint');
     troveHint.replaceChildren();
@@ -468,7 +498,7 @@ sitemap: false
     // Who/What is one crumb (the type and the name); it says Who or What once a type is picked
     const label = (l) => (l === 'who' ? (!kind ? 'Who/What' : kind === 'person' ? 'Who' : 'What') : l);
     // Every crumb shows for every type, so the row keeps its length; ones a type skips are struck through
-    const asked = [...new Set(slides.map((sl) => sl.dataset.label).filter(Boolean))];
+    const asked = [...new Set(slides.filter((sl) => sl.dataset.step !== 'research' || !!luckyLead).map((sl) => sl.dataset.label).filter(Boolean))];
     const used = new Set(steps.map((sl) => sl.dataset.label));
     const at = asked.indexOf(slide.dataset.label);
     $('steps').replaceChildren(...asked.map((l, n) => {
@@ -499,7 +529,7 @@ sitemap: false
     const slide = route()[current];
     const step = slide.dataset.step;
     const empty = ![...slide.querySelectorAll('input, textarea')].some((i) => (i.type === 'checkbox' ? i.checked : i.value.trim()));
-    $('nextBtn').textContent = step === 'check' ? (ENDPOINT ? 'Send' : 'Finish') : step === 'done' ? 'Add another'
+    $('nextBtn').textContent = step === 'research' ? 'Continue to wizard' : step === 'check' ? (ENDPOINT ? 'Send' : 'Finish') : step === 'done' ? 'Add another'
       : OPTIONAL.includes(step) && empty ? 'Skip' : 'Next';
   }
 
@@ -556,6 +586,7 @@ sitemap: false
   }
   document.querySelectorAll('.kind').forEach((b) => b.addEventListener('click', () => {
     if (b.id === 'luckyBtn') return chooseLucky();
+    luckyLead = null;
     kind = b.dataset.kind;
     save();
     show(route()[1]);
@@ -568,7 +599,6 @@ sitemap: false
   form.addEventListener('submit', (e) => e.preventDefault());
   form.addEventListener('input', () => {
     save(); nextLabel();
-    $('storyStarterNote').hidden = !LUCKY.some((idea) => idea.story === val('story'));
     PROBLEMS.forEach((id) => { $(id).hidden = true; });
   });
   form.addEventListener('change', save);
@@ -594,7 +624,7 @@ sitemap: false
     const box = $(id === 'srcTrove' ? 'trove' : 'other');
     if ($(id).checked) box.focus();
   }));
-  show(slides[0]);
+  show(luckyLead ? route().find((slide) => slide.dataset.step === 'research') : slides[0]);
 })();
 </script>
 </body>
